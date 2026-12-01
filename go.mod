@@ -4,7 +4,7 @@ go 1.27.3
 
 require (
 	github.com/openshift-pipelines/manual-approval-gate v0.9.3
-	github.com/openshift-pipelines/pipelines-as-code v0.54.0
+	github.com/openshift-pipelines/pipelines-as-code v0.54.1
 	github.com/spf13/cobra v1.10.2
 	github.com/tektoncd/cli v0.47.0
 	github.com/tektoncd/results v0.21.0
@@ -141,7 +141,6 @@ require (
 	github.com/hashicorp/go-cleanhttp v0.5.2 // indirect
 	github.com/hashicorp/go-retryablehttp v0.7.8 // indirect
 	github.com/hashicorp/go-version v1.9.0 // indirect
-	github.com/hashicorp/golang-lru v1.0.2 // indirect
 	github.com/imdario/mergo v1.0.1 // indirect
 	github.com/inconshreveable/mousetrap v1.1.0 // indirect
 	github.com/jmespath/go-jmespath v0.4.1-0.20220621161143-b0104c826a24 // indirect
@@ -150,7 +149,6 @@ require (
 	github.com/json-iterator/go v1.1.12 // indirect
 	github.com/juju/ansiterm v1.0.0 // indirect
 	github.com/kballard/go-shellquote v0.0.0-20180428030007-95032a82bc51 // indirect
-	github.com/kelseyhightower/envconfig v1.4.0 // indirect
 	github.com/klauspost/compress v1.20.2 // indirect
 	github.com/ktr0731/go-ansisgr v0.1.0 // indirect
 	github.com/ktr0731/go-fuzzyfinder v0.9.0 // indirect
