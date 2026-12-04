@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"net/url"
 	"strings"
+	"time"
 
 	"github.com/openshift-pipelines/pipelines-as-code/pkg/apis/pipelinesascode"
 	"github.com/openshift-pipelines/pipelines-as-code/pkg/apis/pipelinesascode/keys"
@@ -28,10 +29,13 @@ const (
 
 // MakeBasicAuthSecret Make a secret for git-clone basic-auth workspace.
 func MakeBasicAuthSecret(runevent *info.Event, secretName string) (*corev1.Secret, error) {
-	// Bitbucket Data Center have a different Clone URL than it's Repository URL, so we
-	// have to separate them
+	// Bitbucket Data Center has a different clone URL than its repository URL, so
+	// reuse the credential only when both share the same host.
 	cloneURL := runevent.URL
 	if runevent.CloneURL != "" {
+		if !provider.CompareHostOfURLS(runevent.CloneURL, runevent.URL) {
+			return nil, fmt.Errorf("clone URL %q does not match the host of repository URL %q", runevent.CloneURL, runevent.URL)
+		}
 		cloneURL = runevent.CloneURL
 	}
 
@@ -79,6 +83,9 @@ func MakeBasicAuthSecret(runevent *info.Event, secretName string) (*corev1.Secre
 		keys.URLRepository:               runevent.Repository,
 	}
 
+	if runevent.InstallationID > 0 && !runevent.Provider.GitHubTokenExpiresAt.IsZero() {
+		annotations[keys.GitHubTokenExpiry] = runevent.Provider.GitHubTokenExpiresAt.UTC().Format(time.RFC3339)
+	}
 	labels := map[string]string{
 		"app.kubernetes.io/managed-by": pipelinesascode.GroupName,
 		keys.URLOrg:                    formatting.CleanValueKubernetes(runevent.Organization),
