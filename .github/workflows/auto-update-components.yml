@@ -31,6 +31,8 @@ jobs:
             update_mode: patch
           - branch: release-v1.24.x
             update_mode: patch
+          - branch: release-v1.25.x
+            update_mode: patch
       fail-fast: false
     runs-on: ubuntu-latest
     steps:
