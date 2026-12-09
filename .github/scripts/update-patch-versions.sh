@@ -86,7 +86,14 @@ fi
 
 echo ""
 echo "Regenerating version.json..."
+# Preserve this branch's own opc version: 'make generate' has no release
+# context in CI and would clobber it to "devel" (wrong on release branches).
+opc_version=$(jq -r '.opc' pkg/version.json 2>/dev/null || true)
 make generate
+if [[ -n "${opc_version}" ]]; then
+  jq --arg v "${opc_version}" '.opc = $v' pkg/version.json > pkg/version.json.tmp \
+    && mv pkg/version.json.tmp pkg/version.json
+fi
 
 echo ""
 echo "Updates applied:"
