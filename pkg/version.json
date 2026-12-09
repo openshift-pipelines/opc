@@ -1,1 +1,7 @@
-{"pac": "0.54.1", "tkn": "0.47.1", "results": "0.21.0", "manualapprovalgate": "0.9.3", "opc": "devel"}
+{
+  "pac": "0.54.1",
+  "tkn": "0.47.1",
+  "results": "0.21.0",
+  "manualapprovalgate": "0.9.3",
+  "opc": "1.25.0"
+}
