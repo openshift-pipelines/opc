@@ -13,6 +13,7 @@ import (
 	"time"
 
 	ghinstallation "github.com/bradleyfalzon/ghinstallation/v2"
+
 	// ghinstallation.Transport.InstallationTokenOptions is typed against this
 	// specific go-github major version; keep in sync with its go.mod.
 	githubv88 "github.com/google/go-github/v88/github"
@@ -749,6 +750,11 @@ func (v *Provider) processEvent(ctx context.Context, event *info.Event, eventInt
 		for _, label := range gitEvent.GetPullRequest().Labels {
 			processedEvent.PullRequestLabel = append(processedEvent.PullRequestLabel, label.GetName())
 		}
+	case *github.ReleaseEvent:
+		processedEvent, err = v.handleReleaseEvent(ctx, gitEvent, processedEvent)
+		if err != nil {
+			return nil, err
+		}
 	default:
 		return nil, errors.New("this event is not supported")
 	}
@@ -1086,20 +1092,99 @@ func (v *Provider) handleCommitCommentEvent(ctx context.Context, event *github.C
 	// If no branch is specified in GitOps comments, use runevent.HeadBranch
 	if branchName == "" {
 		branchName = runevent.HeadBranch
+	} else {
+		comparison, _, err := wrapAPI(v, "compare_refs", func() (*github.CommitsComparison, *github.Response, error) {
+			return v.Client().Repositories.CompareCommits(ctx, runevent.Organization, runevent.Repository, branchName, runevent.SHA, &github.ListOptions{})
+		})
+		if err != nil {
+			return runevent, fmt.Errorf("error comparing refs %s and %s: branch name may not be valid: %w", branchName, runevent.SHA, err)
+		}
+
+		// the commit SHA is compared with the branch name provided in the comment where branch is the base and commit is head in comparison
+		// so if the commit is old the status will be behind and it its HEAD of the branch then the status will be identical
+		// so we will allow this only in this two status type of comparison otherwise if status is ahead, divergent then this commit is not part of the branch.
+		// Question: why this approach is take? because if we get the branch and check history it will need more API calls for paged response to compare
+		// whether this commit is part of the branch or not.
+		if comparison.GetStatus() != "behind" && comparison.GetStatus() != "identical" {
+			return runevent, fmt.Errorf("provided SHA %s is not part of the branch %s", runevent.SHA, branchName)
+		}
 	}
 
-	// Check if the specified branch contains the commit
-	if err = v.isHeadCommitOfBranch(ctx, runevent, branchName); err != nil {
-		if opscomments.IsCancelComment(event.GetComment().GetBody(), gitOpsCommentPrefix) {
-			runevent.CancelPipelineRuns = false
-		}
-		return runevent, err
-	}
 	// Finally update branch information to runevent.HeadBranch and runevent.BaseBranch
 	runevent.HeadBranch = branchName
 	runevent.BaseBranch = branchName
 
 	v.Logger.Infof("github commit_comment: pipelinerun %s on %s/%s#%s has been requested", action, runevent.Organization, runevent.Repository, runevent.SHA)
+	return runevent, nil
+}
+
+func (v *Provider) handleReleaseEvent(ctx context.Context, event *github.ReleaseEvent, runevent *info.Event) (*info.Event, error) {
+	if event.GetRepo() == nil {
+		return nil, errors.New("error parsing payload the repository should not be nil")
+	}
+	runevent.Organization = event.GetRepo().GetOwner().GetLogin()
+	runevent.Repository = event.GetRepo().GetName()
+	runevent.URL = event.GetRepo().GetHTMLURL()
+	runevent.Sender = event.GetSender().GetLogin()
+	v.userType = event.GetSender().GetType()
+	runevent.HeadURL = runevent.URL
+	runevent.BaseURL = runevent.HeadURL
+	runevent.TriggerTarget = triggertype.Release
+	runevent.EventType = triggertype.Release.String()
+	runevent.DefaultBranch = event.GetRepo().GetDefaultBranch()
+	runevent.ReleaseBody = event.GetRelease().GetBody()
+	v.RepositoryIDs = []int64{event.GetRepo().GetID()}
+
+	repo, repoErr := MatchEventURLRepo(ctx, v.Run, runevent, "")
+	if repoErr != nil {
+		return nil, repoErr
+	}
+	if repo == nil {
+		return nil, fmt.Errorf("no repository found matching URL: %s", runevent.URL)
+	}
+
+	// if v.ghClient is nil, then it means that it's Github webhook and client is not initialized yet
+	// because we initialize the client above only for github app events.
+	if v.ghClient == nil {
+		err := v.initGitHubWebhookClient(ctx, runevent, repo)
+		if err != nil {
+			return nil, fmt.Errorf("cannot initialize GitHub webhook client: %w", err)
+		}
+	}
+
+	tagName := event.GetRelease().GetTagName()
+	tagPath := fmt.Sprintf("refs/tags/%s", tagName)
+	// here in GitHub TAG_SHA and the commit which is tagged for a tag are different
+	// so we need to get the ref for the tag and then get the tag object to get the tag SHA
+	ref, _, err := wrapAPI(v, "get_ref", func() (*github.Reference, *github.Response, error) {
+		return v.Client().Git.GetRef(ctx, runevent.Organization, runevent.Repository, tagPath)
+	})
+	if err != nil {
+		return runevent, fmt.Errorf("error getting ref for tag %s: %w", tagName, err)
+	}
+
+	switch ref.GetObject().GetType() {
+	case "tag":
+		// annotated tag - get the tag object to resolve the commit SHA
+		tag, _, err := wrapAPI(v, "get_tag", func() (*github.Tag, *github.Response, error) {
+			return v.Client().Git.GetTag(ctx, runevent.Organization, runevent.Repository, ref.GetObject().GetSHA())
+		})
+		if err != nil {
+			return runevent, fmt.Errorf("error getting tag %s: %w", tagName, err)
+		}
+		runevent.SHA = tag.GetObject().GetSHA()
+	case "commit":
+		// lightweight tag - ref contains the commit SHA directly.
+		// trying to get the tag object would return an error.
+		runevent.SHA = ref.GetObject().GetSHA()
+	default:
+		return runevent, fmt.Errorf("invalid object type for tag %s: %s", tagName, ref.GetObject().GetType())
+	}
+
+	runevent.HeadBranch = tagPath
+	runevent.BaseBranch = tagPath
+
+	v.Logger.Infof("github release: pipelineruns on %s/%s#%s has been requested", runevent.Organization, runevent.Repository, runevent.SHA)
 	return runevent, nil
 }
 
