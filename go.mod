@@ -6,7 +6,7 @@ require (
 	github.com/openshift-pipelines/manual-approval-gate v0.9.3
 	github.com/openshift-pipelines/pipelines-as-code v0.54.1
 	github.com/spf13/cobra v1.10.2
-	github.com/tektoncd/cli v0.47.1
+	github.com/tektoncd/cli v0.47.2
 	github.com/tektoncd/results v0.21.0
 )
 
