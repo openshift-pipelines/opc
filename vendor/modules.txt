@@ -988,7 +988,7 @@ github.com/spiffe/go-spiffe/v2/spiffeid
 # github.com/subosito/gotenv v1.6.0
 ## explicit; go 1.18
 github.com/subosito/gotenv
-# github.com/tektoncd/cli v0.47.1
+# github.com/tektoncd/cli v0.47.2
 ## explicit; go 1.27.3
 github.com/tektoncd/cli/pkg/actions
 github.com/tektoncd/cli/pkg/bundle
