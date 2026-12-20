@@ -4,10 +4,10 @@ go 1.27.3
 
 require (
 	github.com/openshift-pipelines/manual-approval-gate v0.9.3
-	github.com/openshift-pipelines/pipelines-as-code v0.48.4
+	github.com/openshift-pipelines/pipelines-as-code v0.48.5
 	github.com/openshift-pipelines/tekton-assist v0.1.1
 	github.com/spf13/cobra v1.10.2
-	github.com/tektoncd/cli v0.45.4
+	github.com/tektoncd/cli v0.45.7
 	github.com/tektoncd/results v0.19.0
 )
 
@@ -202,7 +202,7 @@ require (
 	github.com/sassoftware/relic v7.2.1+incompatible // indirect
 	github.com/secure-systems-lab/go-securesystemslib v0.11.1 // indirect
 	github.com/shibumi/go-pathspec v1.3.0 // indirect
-	github.com/sigstore/cosign/v2 v2.6.5 // indirect
+	github.com/sigstore/cosign/v2 v2.6.6 // indirect
 	github.com/sigstore/protobuf-specs v0.5.2 // indirect
 	github.com/sigstore/rekor v1.5.2 // indirect
 	github.com/sigstore/rekor-tiles/v2 v2.2.2-0.20260601073857-5d098a2b6443 // indirect
@@ -218,10 +218,10 @@ require (
 	github.com/subosito/gotenv v1.6.0 // indirect
 	github.com/syndtr/goleveldb v1.0.1-0.20220721030215-126854af5e6d // indirect
 	github.com/tektoncd/hub v1.24.0 // indirect
-	github.com/tektoncd/pipeline v1.12.3 // indirect
+	github.com/tektoncd/pipeline v1.12.5 // indirect
 	github.com/tektoncd/triggers v0.36.0 // indirect
 	github.com/thales-e-security/pool v0.0.2 // indirect
-	github.com/theupdateframework/go-tuf v0.7.0 // indirect
+	github.com/theupdateframework/go-tuf v0.7.1 // indirect
 	github.com/theupdateframework/go-tuf/v2 v2.4.2-0.20260407074541-7e8f69f906ef // indirect
 	github.com/transparency-dev/formats v0.1.1 // indirect
 	github.com/transparency-dev/merkle v0.0.2 // indirect
@@ -278,7 +278,7 @@ require (
 	gopkg.in/yaml.v2 v2.4.0 // indirect
 	gorm.io/gorm v1.31.1 // indirect
 	k8s.io/api v0.36.1 // indirect
-	k8s.io/apiextensions-apiserver v0.35.9 // indirect
+	k8s.io/apiextensions-apiserver v0.35.11 // indirect
 	k8s.io/apimachinery v0.36.1 // indirect
 	k8s.io/cli-runtime v0.29.15 // indirect
 	k8s.io/client-go v1.5.2 // indirect
